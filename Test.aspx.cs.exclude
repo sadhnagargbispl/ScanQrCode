@@ -1,0 +1,50 @@
+﻿using PdfiumViewer;
+using ZXing;
+using System.Drawing;
+using System.Data.SqlClient;
+using System.Configuration;
+using System;
+using ZXing.Presentation;
+
+public partial class Test : System.Web.UI.Page
+{
+    string connStr = ConfigurationManager.ConnectionStrings["ConStr"].ConnectionString;
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        string pdfPath = Server.MapPath("~/qrcode.pdf");
+
+        //using (var pdf = PdfDocument.Load(pdfPath))
+        //{
+        //    for (int page = 0; page < pdf.PageCount; page++)
+        //    {
+        //        using (var image = pdf.Render(page, 300, 300, true))
+        //        {
+        //            var reader = new BarcodeReader();
+        //            var result = reader.Decode((Bitmap)image);
+
+        //            if (result != null)
+        //            {
+        //                SaveQRCode(result.Text);
+        //            }
+        //        }
+        //    }
+        //}
+    }
+    void SaveQRCode(string qrValue)
+    {
+        using (SqlConnection con = new SqlConnection(connStr))
+        {
+            SqlCommand cmd = new SqlCommand(@"
+        IF NOT EXISTS (SELECT 1 FROM QRCodeScanLog WHERE QRCodeValue=@QR)
+        BEGIN
+            INSERT INTO QRCodeScanLog(QRCodeValue) VALUES(@QR)
+        END
+        ", con);
+
+            cmd.Parameters.AddWithValue("@QR", qrValue);
+            con.Open();
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+}

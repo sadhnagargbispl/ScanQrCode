@@ -1,0 +1,108 @@
+﻿using System;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.IO;
+using PdfiumViewer;
+using ZXing;
+//using ZXing.Common;
+using System.Collections.Generic;
+using com.google.zxing;
+using System.Web.UI.WebControls;
+using ZXing.Presentation;
+using System.Configuration;
+
+namespace YourProject
+{
+    public partial class ScanQRCodeFromPDF : System.Web.UI.Page
+    {
+        string connStr = ConfigurationManager.ConnectionStrings["ConStr"].ConnectionString;
+
+        protected void btnScan_Click(object sender, EventArgs e)
+        {
+            if (!FileUpload1.HasFile)
+            {
+                lblMsg.Text = "Please upload PDF file";
+                return;
+            }
+
+            string ext = Path.GetExtension(FileUpload1.FileName).ToLower();
+            if (ext != ".pdf")
+            {
+                lblMsg.Text = "Only PDF file allowed";
+                return;
+            }
+
+            string pdfPath = Server.MapPath("~/TempPDF/" + Guid.NewGuid() + ".pdf");
+            Directory.CreateDirectory(Server.MapPath("~/TempPDF/"));
+            FileUpload1.SaveAs(pdfPath);
+
+            int totalSaved = ScanPDFAndSaveQR(pdfPath);
+
+            lblMsg.Text = totalSaved + " QR Codes Saved Successfully";
+        }
+
+        private int ScanPDFAndSaveQR(string pdfPath)
+        {
+            int savedCount = 0;
+
+            var reader = new BarcodeReader
+            {
+                AutoRotate = true,
+                TryInverted = true,
+                Options = new DecodingOptions
+                {
+                    TryHarder = true,
+                    PossibleFormats = new List<BarcodeFormat>
+                    {
+                        BarcodeFormat.QR_CODE
+                    }
+                }
+            };
+
+            using (var pdf = PdfDocument.Load(pdfPath))
+            {
+                for (int page = 0; page < pdf.PageCount; page++)
+                {
+                    using (var img = pdf.Render(page, 300, 300, true))
+                    using (Bitmap bmp = new Bitmap(img))
+                    {
+                        var results = reader.DecodeMultiple(bmp);
+
+                        if (results != null)
+                        {
+                            foreach (var r in results)
+                            {
+                                if (SaveQRCode(r.Text))
+                                    savedCount++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return savedCount;
+        }
+
+        private bool SaveQRCode(string qrValue)
+        {
+            using (SqlConnection con = new SqlConnection(connStr))
+            {
+                SqlCommand cmd = new SqlCommand(@"
+                IF NOT EXISTS (SELECT 1 FROM QRCodeScanLog WHERE QRCodeValue=@QR)
+                BEGIN
+                    INSERT INTO QRCodeScanLog(QRCodeValue) VALUES(@QR)
+                    SELECT 1
+                END
+                ELSE
+                BEGIN
+                    SELECT 0
+                END
+                ", con);
+
+                cmd.Parameters.AddWithValue("@QR", qrValue);
+                con.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+            }
+        }
+    }
+}

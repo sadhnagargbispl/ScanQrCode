@@ -1,0 +1,24 @@
+﻿
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="ScanQRCodeFromPDF.aspx.cs" Inherits="ScanQRCodeFromPDF" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <title>PDF QR Code Scanner</title>
+</head>
+<body>
+    <form id="form1" runat="server">
+
+        <asp:FileUpload ID="FileUpload1" runat="server" />
+        <br /><br />
+
+        <asp:Button ID="btnScan" runat="server" Text="Scan QR From PDF"
+            OnClick="btnScan_Click" />
+
+        <br /><br />
+
+        <asp:Label ID="lblMsg" runat="server" ForeColor="Green"></asp:Label>
+
+    </form>
+</body>
+</html>

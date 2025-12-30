@@ -127,18 +127,22 @@
     <form id="form1" runat="server">
         <div class="wrapper">
             <div class="card">
-
+                
                 <h2>Scan QR Code</h2>
 
-                <div id="scan-result" class="scan-box">
-                    Waiting for scan...
+                <div class="scan-wrapper">
+                    <div id="scan-result" class="scan-box waiting">
+                        <span class="icon">⏳</span>
+                        <span class="text">Waiting for scan...</span>
+                    </div>
                 </div>
+
                 <asp:TextBox
                     ID="TxtQRValue"
                     runat="server"
                     ClientIDMode="Static"
                     CssClass="form-control"
-                    Style="width: 100%; font-size: 18px; text-align: center; margin-bottom: 10px; display: none;"
+                    Style="width: 100%; font-size: 18px; text-align: center; margin-bottom: 10px;"
                     ReadOnly="true"
                     Placeholder="Scanned QR value will appear here">
                 </asp:TextBox>
@@ -163,6 +167,107 @@
             </div>
         </div>
     </form>
+    
+    <%--<script>
+        let html5QrcodeScanner;
+
+        function onScanSuccess(decodedText) {
+
+            document.getElementById("TxtQRValue").value = decodedText;
+
+            const resultBox = document.getElementById("scan-result");
+            const tick = document.getElementById("tick");
+            const loader = document.getElementById("loader");
+            const beep = document.getElementById("beep");
+
+            resultBox.className = "";
+            tick.style.display = "none";
+
+            beep.play();
+            loader.style.display = "block";
+
+            fetch("SaveScanImage.aspx", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: "qr_data=" + encodeURIComponent(decodedText)
+            })
+                .then(r => r.text())
+                .then(msg => {
+
+                    loader.style.display = "none";
+
+                    // 🔁 Backend → UI mapping
+                    switch (msg.trim()) {
+
+                        case "QR Saved Successfully":
+                            resultBox.classList.add("success");
+                            resultBox.innerHTML = "✅ QR Scan Successful";
+                            tick.style.display = "block";
+                            break;
+
+                        case "Already Scanned":
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "⚠ Already Scanned";
+                            break;
+
+                        case "Invalid QR Code":
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "❌ Invalid QR Code";
+                            break;
+
+                        case "Incorrect QR Code":
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "❌ Incorrect QR Code";
+                            break;
+
+                        default:
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "❌ Error Occurred";
+                            break;
+                    }
+                });
+
+            html5QrcodeScanner.clear();
+            document.getElementById("newScanBtn").style.display = "block";
+        }
+
+        function onScanFailure(error) { }
+
+        function startNewScan() {
+
+            document.getElementById("scan-result").innerText = "Waiting for scan...";
+            document.getElementById("scan-result").className = "";
+            document.getElementById("tick").style.display = "none";
+            document.getElementById("loader").style.display = "none";
+            document.getElementById("newScanBtn").style.display = "none";
+
+            document.getElementById("TxtQRValue").value = "";
+
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader",
+                {
+                    fps: 10,
+                    qrbox: (w, h) => ({ width: w * 0.9, height: h * 0.45 })
+                },
+                false
+            );
+
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        }
+        function setScanStatus(type, message) {
+            const box = document.getElementById("scan-result");
+            let icon = "⏳";
+
+            if (type === "scanning") icon = "🔍";
+            if (type === "success") icon = "✔";
+            if (type === "error") icon = "✖";
+
+            box.className = "scan-box " + type;
+            box.innerHTML = `<span class="icon">${icon}</span><span class="text">${message}</span>`;
+        }
+
+        window.onload = startNewScan;
+    </script>--%>
 
     <script>
         let html5QrcodeScanner;
@@ -188,18 +293,52 @@
                 body: "qr_data=" + encodeURIComponent(decodedText)
             })
                 .then(r => r.text())
-                .then(data => {
+                .then(msg => {
 
                     loader.style.display = "none";
-                    resultBox.innerText = data;
 
-                    if (data.includes("Already") || data.includes("Incorrect")) {
-                        resultBox.classList.add("duplicate");
-                        resultBox.innerHTML = "⚠ Duplicate Entry<br>" + data;
-                    } else {
-                        resultBox.classList.add("success");
-                        tick.style.display = "block";
+                    // 🔁 Backend → UI mapping
+                    switch (msg.trim()) {
+
+                        case "QR Saved Successfully":
+                            resultBox.classList.add("success");
+                            resultBox.innerHTML = "✅ QR Scan Successful";
+                            tick.style.display = "block";
+                            break;
+
+                        case "Already Scanned":
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "⚠ Already Scanned";
+                            break;
+
+                        case "Invalid QR Code":
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "❌ Invalid QR Code";
+                            break;
+
+                        case "Incorrect QR Code":
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "❌ Incorrect QR Code";
+                            break;
+
+                        default:
+                            resultBox.classList.add("duplicate");
+                            resultBox.innerHTML = "❌ Error Occurred";
+                            break;
                     }
+                //.then(data => {
+
+                //    loader.style.display = "none";
+                //    resultBox.innerText = data;
+
+                //    if (data.includes("Already") || data.includes("Incorrect")) {
+                //        resultBox.classList.add("duplicate");
+                //        resultBox.innerHTML = "⚠ Duplicate Entry<br>" + data;
+                //    }
+                //    else {
+                //        resultBox.classList.add("success");
+                //        tick.style.display = "block";
+                //    }
                 });
 
             html5QrcodeScanner.clear();
@@ -289,6 +428,5 @@
 
         window.onload = startNewScan;
     </script>
-
 </body>
 </html>
